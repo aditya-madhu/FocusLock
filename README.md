@@ -80,7 +80,7 @@ Strict Mode takes precedence over allowed domains. In normal sessions and schedu
 1. Download and extract [FocusLock-edge.zip](downloads/FocusLock-edge.zip?raw=true).
 2. Open `edge://extensions`, turn on **Developer mode**, and select **Load unpacked**.
 3. Select the extracted directory containing `manifest.json`. In the **Extensions** menu, choose **Show in toolbar** and keep FocusLock’s site access set to all sites.
-4. Open the dashboard, go to **Websites**, add a site, and select **Set timer**. Pick **Custom duration** and enter one minute. Navigate to the site or reload an existing tab to see the blocked page.
+4. Open the dashboard, go to **Websites**, add a site, and select **Set timer**. Pick **Custom duration** and enter one minute. FocusLock opens its blocked page in matching tabs when the timer starts and on new navigations to the site.
 
 <details>
 <summary>Try Strict Mode and check restart persistence</summary>

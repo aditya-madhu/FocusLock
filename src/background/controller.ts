@@ -1,5 +1,5 @@
 import { planRules, syncRules, type NetworkRules } from '../blocking/rules';
-import { parseRequest, type Command, type Quote, type Response } from '../messaging/protocol';
+import { parseRequest, type Command, type Quote, type Response, type View } from '../messaging/protocol';
 import type { Repository } from '../storage/repository';
 import { configuration, LIMIT, stateSchema, type Observation, type State } from '../storage/schema';
 import { Clock } from './clock';
@@ -16,6 +16,7 @@ interface Environment {
   notify(id: string, message: string): Promise<void>;
   checkHostAccess(): Promise<boolean>;
   wakeAfter(delay: number): Promise<void>;
+  enforceOpenTabs?(view: Pick<View, 'state' | 'active'>): Promise<void>;
 }
 
 const describe = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -27,10 +28,10 @@ export class Controller {
 
   constructor(private readonly env: Environment) {}
 
-  dispatch(input: unknown): Promise<Response> {
+  dispatch(input: unknown, checkOpenTabs = false): Promise<Response> {
     const run = this.queue.then(async () => {
       try {
-        return await this.run(parseRequest(input));
+        return await this.run(parseRequest(input), checkOpenTabs);
       } catch (error) {
         return { ok: false as const, error: describe(error) };
       }
@@ -39,7 +40,7 @@ export class Controller {
     return run;
   }
 
-  private async run(command: Command): Promise<Response> {
+  private async run(command: Command, checkOpenTabs: boolean): Promise<Response> {
     const { env } = this;
     const wall = env.wall();
     const actual = await env.rules.getDynamicRules();
@@ -80,17 +81,24 @@ export class Controller {
     // Persist intent before updating DNR. A worker restart always reconciles from the durable intent.
     await env.store.save(proposed);
     let ruleError: string | undefined;
+    let rulesChanged = false;
     const blocksExpected = active.length > 0 || proposed.sessions.some(session => session.targets.length > 0);
     try {
       if (!holdRules) {
         const desired = planRules(proposed.sessions, active, proposed.config.exceptions, env.blockedPage);
-        await syncRules(env.rules, actual, desired);
+        rulesChanged = await syncRules(env.rules, actual, desired);
       }
       if (blocksExpected && !await env.checkHostAccess()) {
         ruleError = 'Edge has restricted FocusLock site access. Restore access to all sites to enforce these blocks.';
       }
     } catch (failure) {
       ruleError = 'Saved locally, but Edge could not update blocking rules. FocusLock will retry. ' + describe(failure);
+    }
+    const sessionChanged = !error && ['start', 'commit', 'edit'].includes(command.type);
+    if (blocksExpected && !ruleError && !holdRules && (rulesChanged || sessionChanged || checkOpenTabs)) {
+      await env.enforceOpenTabs?.({ state: proposed, active }).catch(failure => {
+        console.warn('FocusLock could not redirect open tabs:', describe(failure));
+      });
     }
 
     const deadlines = [

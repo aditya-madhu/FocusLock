@@ -58,5 +58,7 @@ export async function syncRules(api: NetworkRules, older: Rule[], desired: Rule[
   const next = new Map(desired.map(rule => [rule.id, signature(rule)]));
   const removeRuleIds = older.filter(rule => old.get(rule.id) !== next.get(rule.id)).map(rule => rule.id);
   const addRules = desired.filter(rule => next.get(rule.id) !== old.get(rule.id));
-  if (removeRuleIds.length || addRules.length) await api.updateDynamicRules({ removeRuleIds, addRules });
+  if (!removeRuleIds.length && !addRules.length) return false;
+  await api.updateDynamicRules({ removeRuleIds, addRules });
+  return true;
 }
