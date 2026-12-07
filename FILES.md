@@ -23,6 +23,8 @@ Each link opens the complete file. The source ZIP contains the same inventory. V
 | [src/ui/client.ts](src/ui/client.ts) | Typed browser messages, refresh and countdown formatting. |
 | [src/ui/components.tsx](src/ui/components.tsx) | Shared controls, active session editor and commitment dialog. |
 | [src/ui/Popup.tsx](src/ui/Popup.tsx) | Quick-block and focus controls for the toolbar. |
+| [src/blocked-templates.ts](src/blocked-templates.ts) | Names, labels, and study prompts for the five templates. |
+| [src/ui/blocked-page.css](src/ui/blocked-page.css) | Responsive styling for the five blocked-page designs. |
 | [src/ui/Blocked.tsx](src/ui/Blocked.tsx) | Read-only blocked destination and countdown. |
 | [src/ui/Dashboard.tsx](src/ui/Dashboard.tsx) | Overview, focus controls, history, statistics and settings. |
 | [src/ui/management.tsx](src/ui/management.tsx) | Website, exception, group and weekly schedule management. |

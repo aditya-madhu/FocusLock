@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { normalizeTarget, splitTarget } from '../blocking/targets';
+import { blockedTemplateIds } from '../blocked-templates';
 
 export const MINUTE = 60_000;
 export const MAX_MINUTES = 7 * 24 * 60;
@@ -41,6 +42,7 @@ export const record = z.object({
 }).strict().refine(value => value.ended >= value.session.start && value.ended <= value.session.end);
 export const preferences = z.object({
   theme: z.enum(['system', 'light', 'dark']), minutes: duration, strict: z.boolean(), notifications: z.boolean(),
+  blockedTemplate: z.enum(blockedTemplateIds).default('one-more-pyq'),
   focus: duration, shortBreak: duration, longBreak: duration,
 }).strict();
 export const exception = target.refine(value => !splitTarget(value).path, 'Enter a domain for the exception.');
@@ -78,7 +80,8 @@ export function defaults(): State {
     version: 1,
     config: {
       websites: [], groups: [], schedules: [], exceptions: [],
-      preferences: { theme: 'system', minutes: 30, strict: false, notifications: false, focus: 25, shortBreak: 5, longBreak: 15 },
+      preferences: { theme: 'system', minutes: 30, strict: false, notifications: false,
+        blockedTemplate: 'one-more-pyq', focus: 25, shortBreak: 5, longBreak: 15 },
     },
     sessions: [], history: [], pomodoroCount: 0,
   };

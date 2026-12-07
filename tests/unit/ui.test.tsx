@@ -3,8 +3,10 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Dashboard } from '../../src/ui/Dashboard';
+import { Blocked } from '../../src/ui/Blocked';
+import { blockedTemplateIds, blockedTemplates } from '../../src/blocked-templates';
 import { Popup } from '../../src/ui/Popup';
-import { defaults, MINUTE } from '../../src/storage/schema';
+import { defaults, MINUTE, preferences } from '../../src/storage/schema';
 import { countdown, remaining, type Send } from '../../src/ui/client';
 import type { View } from '../../src/messaging/protocol';
 
@@ -49,8 +51,9 @@ it('navigates dashboards and sends a changed theme preference', async () => {
   expect(screen.getByRole('heading', { name: 'Weekly schedule' })).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
   fireEvent.change(screen.getByLabelText('Theme'), { target: { value: 'dark' } });
+  fireEvent.change(screen.getByLabelText('Blocked-page template'), { target: { value: 'revision-desk' } });
   fireEvent.click(screen.getByRole('button', { name: 'Save preferences' }));
-  await waitFor(() => expect(send).toHaveBeenCalledWith({ type: 'preferences', value: { ...view.state.config.preferences, theme: 'dark' } }));
+  await waitFor(() => expect(send).toHaveBeenCalledWith({ type: 'preferences', value: { ...view.state.config.preferences, theme: 'dark', blockedTemplate: 'revision-desk' } }));
 });
 
 it('validates a malformed website and requires the Strict Mode checkbox', async () => {
@@ -73,4 +76,28 @@ it('validates a malformed website and requires the Strict Mode checkbox', async 
   fireEvent.click(screen.getByRole('checkbox', { name: /I understand/ }));
   fireEvent.click(commit);
   await waitFor(() => expect(send).toHaveBeenCalledWith({ type: 'commit', token, confirmed: true }));
+});
+
+it.each(blockedTemplateIds)('renders the %s template with the same strict countdown', id => {
+  const view = makeView();
+  view.state.config.preferences.blockedTemplate = id;
+  view.state.sessions.push({ id: crypto.randomUUID(), kind: 'block', strict: true, targets: ['example.com'],
+    start: wall, end: wall + 25 * MINUTE, wallEnd: wall + 25 * MINUTE });
+  history.replaceState(null, '', '#https://example.com/study');
+  try {
+    const { rerender } = render(<Blocked view={view} elapsed={0} />);
+    expect(screen.getByRole('heading', { name: blockedTemplates[id].heading })).toBeVisible();
+    expect(screen.getByText('Strict Mode active')).toBeVisible();
+    expect(screen.getByText('00h 25m 00s')).toBeVisible();
+    expect(screen.getByText('example.com')).toBeVisible();
+    expect(screen.getAllByRole('button').map(button => button.textContent)).toEqual(['Open dashboard']);
+    rerender(<Blocked view={view} elapsed={25 * MINUTE} />);
+    expect(screen.getByRole('heading', { name: 'This site is currently unblocked.' })).toBeVisible();
+  } finally {
+    history.replaceState(null, '', location.pathname);
+  }
+});
+it('loads older settings with the default blocked-page template', () => {
+  const { blockedTemplate, ...oldPreferences } = defaults().config.preferences;
+  expect(preferences.parse(oldPreferences).blockedTemplate).toBe(blockedTemplate);
 });

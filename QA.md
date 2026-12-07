@@ -11,8 +11,8 @@ Unit tests cannot establish native DNR behavior, OS restart, OS sleep, notificat
 ## Delivery results
 
 - Production build and strict TypeScript checks passed.
-- Vitest passed all 17 tests.
-- Microsoft Edge 159.0.4402.43 passed the isolated integration run. It verified HTTP navigation redirects, root and subdomain matching, path boundaries, query removal, exception priority, strict cancellation rejection, the saved theme, and strict session recovery after a full browser restart.
+- Vitest passed all 23 tests, including all five blocked-page templates and loading settings saved before templates were introduced.
+- Microsoft Edge 159.0.4402.43 passed the isolated integration run. It verified HTTP navigation redirects, root and subdomain matching, path boundaries, query removal, exception priority, strict cancellation rejection, the saved theme, blocked-page template selection during an active strict session, and persistence after a full browser restart.
 - A Windows reboot, device sleep, Windows notification display and the manual toolbar pinning flow remain manual checks. The timezone and DST cases were exercised in the automated calendar tests.
 
 ## Manual in Edge

@@ -142,9 +142,6 @@ nav button[aria-current] { background: var(--accent-soft); color: var(--accent);
 .popup { width: 350px; max-width: 100vw; padding: 1rem; }
 .popup .hero { padding: 1rem; }
 .popup .hero .timer { font-size: 1.65rem; }
-.blocked { max-width: min(520px, calc(100% - 2rem)); margin: min(12vh, 115px) auto 1rem; padding: 1.7rem; }
-.blocked .timer { color: var(--accent); font-size: 2rem; }
-.blocked button { justify-self: start; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(73px, 1fr)); gap: .35rem; overflow: auto; }
 .week > div { min-height: 95px; padding: .35rem; background: var(--soft); border-radius: 8px; }
 .week-slot { background: var(--accent-soft); color: var(--accent); display: block; width: 100%; margin-top: .35rem; padding: .3rem; font-size: .78rem; overflow-wrap: anywhere; }

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { statistics } from '../background/statistics';
+import { blockedTemplateIds, blockedTemplates, type BlockedTemplate } from '../blocked-templates';
 import type { Draft, View } from '../messaging/protocol';
 import { configuration, type Preferences } from '../storage/schema';
 import { compactDuration, dateTime, type Send } from './client';
@@ -19,6 +20,7 @@ function Settings({ view, send }: { view: View; send: Send }) {
     const theme = String(data.get('theme')) as Preferences['theme'];
     await send({ type: 'preferences', value: {
       theme, minutes: Number(data.get('minutes')), strict: data.has('strict'), notifications: data.has('notifications'),
+      blockedTemplate: String(data.get('blockedTemplate')) as BlockedTemplate,
       focus: Number(data.get('focus')), shortBreak: Number(data.get('shortBreak')), longBreak: Number(data.get('longBreak')),
     } });
     setStatus('Preferences saved.');
@@ -48,6 +50,9 @@ function Settings({ view, send }: { view: View; send: Send }) {
     <Section title="Preferences">
       <form className="stack" key={JSON.stringify(preferences)} onSubmit={event => void save(event).catch(() => {})}>
         <label>Theme<select name="theme" defaultValue={preferences.theme}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+        <label>Blocked-page template<select name="blockedTemplate" defaultValue={preferences.blockedTemplate}>
+          {blockedTemplateIds.map(id => <option key={id} value={id}>{blockedTemplates[id].name}{blockedTemplates[id].gate ? ' · GATE 2027' : ''}</option>)}
+        </select></label>
         <label>Default timer in minutes<input type="number" name="minutes" min="1" max="10080" required defaultValue={preferences.minutes} /></label>
         <label className="check"><input type="checkbox" name="strict" defaultChecked={preferences.strict} /> Select Strict Mode by default</label>
         <label className="check"><input type="checkbox" name="notifications" defaultChecked={preferences.notifications} /> Enable browser notifications</label>

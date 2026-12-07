@@ -29,13 +29,23 @@ The dashboard brings active sessions, countdowns, and today’s focus time into 
   </tr>
   <tr>
     <td valign="top"><img src="docs/screenshots/popup.png" width="280" alt="Toolbar popup showing a countdown, Quick Block, and Start Focus Session"></td>
-    <td valign="top"><img src="docs/screenshots/blocked-page.png" width="485" alt="FocusLock blocked page showing a Strict Mode countdown and the time access returns"></td>
+    <td valign="top"><img src="docs/screenshots/blocked-page-template.png" width="485" alt="One More PYQ GATE 2027 blocked page showing a Strict Mode countdown and the time access returns"></td>
   </tr>
   <tr>
     <td>Start a timer or block the current tab.</td>
     <td>See when the website will be available again.</td>
   </tr>
 </table>
+
+### Blocked-page templates
+
+Open **Settings → Blocked-page template** and save your preferences. The next blocked page will use the selected design.
+
+| GATE 2027 CS & IT | General study |
+| --- | --- |
+| **One More PYQ** (default), **Revision Desk** | **Just Five Minutes**, **Study Sprint**, **Back on Track** |
+
+Each template shows the blocked site, time remaining, and when access returns. Choosing a template is a display preference and has no effect on an active block or its expiration.
 
 ## A week in focus
 

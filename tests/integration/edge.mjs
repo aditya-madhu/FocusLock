@@ -146,12 +146,19 @@ try {
   assert.equal((await send(options, { type: 'end', id: quote.session.id })).ok, false);
   await navigate(web, origin + '/shortstory', base + '/blocked.html#' + origin + '/shortstory');
   await retry(async () => assert.ok(await js(web, 'document.body.innerText.includes("Strict Mode")')));
+  await retry(async () => assert.ok(await js(web, 'document.body.innerText.includes("One more problem for GATE 2027.")')));
+  await js(options, '[...document.querySelectorAll("nav button")].find(button => button.textContent.endsWith("Settings")).click()');
+  await js(options, '(() => {const select=document.querySelector("select[name=blockedTemplate]"); select.value="study-sprint"; select.form.requestSubmit();})()');
+  await retry(async () => assert.equal((await send(options, { type: 'get' })).view.state.config.preferences.blockedTemplate, 'study-sprint'));
+  await navigate(web, origin + '/study', base + '/blocked.html#' + origin + '/study');
+  await retry(async () => assert.ok(await js(web, 'document.body.innerText.includes("Pick one task. Finish one piece.") && document.body.innerText.includes("Strict Mode active")')));
   await closeBrowser();
 
   base = await launch();
   options = await page();
   await navigate(options, base + '/dashboard.html', base + '/dashboard.html');
   const recovered = await send(options, { type: 'get' });
+  assert.equal(recovered.view.state.config.preferences.blockedTemplate, 'study-sprint');
   assert.ok(recovered.view.state.sessions.some(item => item.id === quote.session.id && item.strict));
   await navigate(await page(), origin + '/restarted', base + '/blocked.html#' + origin + '/restarted');
   const domain = await send(options, { type: 'start', draft: { kind: 'block', minutes: 15, targets: ['localhost'] } });
@@ -162,7 +169,7 @@ try {
   const localPage = await page();
   await navigate(localPage, local + '/', base + '/blocked.html#' + local + '/');
   await navigate(localPage, childHost + '/', base + '/blocked.html#' + childHost + '/');
-  console.log('Edge verified domain and subdomain blocking, path boundaries, query removal, exceptions, Strict Mode, theme persistence and full browser restart.');
+  console.log('Edge verified domain and subdomain blocking, path boundaries, query removal, exceptions, Strict Mode, theme and template persistence, and full browser restart.');
 } finally {
   await closeBrowser();
   await new Promise(ready => server.close(ready));
