@@ -15,7 +15,8 @@ export function Blocked({ view, elapsed, error }: { view: View; elapsed: number;
     // Opening the extension page directly does not provide a blocked destination.
   }
   const { sessions, windows } = blockingMatches(view.state.sessions, view.active, view.state.config.exceptions, source);
-  const strict = sessions.some(item => item.strict);
+  const strict = sessions.some(item => item.strict && remaining(item, view, elapsed) > 0) ||
+    windows.some(item => item.strict && item.end > view.wall + elapsed);
   const left = Math.max(0, ...sessions.map(item => remaining(item, view, elapsed)), ...windows.map(item => item.end - view.wall - elapsed));
   const templateId = view.state.config.preferences.blockedTemplate;
   const template = blockedTemplates[templateId];

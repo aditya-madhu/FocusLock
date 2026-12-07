@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { blockingMatches } from '../blocking/rules';
 import type { Draft, View } from '../messaging/protocol';
 import { type Config, type Schedule } from '../storage/schema';
-import { list, type Send } from './client';
+import { dateTime, list, type Send } from './client';
 import { Badge, Section } from './components';
 
 export type Start = (draft: Draft, title: string, editTargets?: boolean) => void;
@@ -36,7 +36,7 @@ export function Websites({ view, send, start }: { view: View; send: Send; start:
         {config.websites.filter(item => item.includes(search.toLowerCase())).map(item => {
           const matches = blockingMatches(view.state.sessions, view.active, config.exceptions, 'https://' + item);
           return <article key={item} className="item">
-            <div className="split"><strong>{item}</strong><Badge tone={matches.sessions.some(item => item.strict) ? 'strict' : 'neutral'}>
+            <div className="split"><strong>{item}</strong><Badge tone={[...matches.sessions, ...matches.windows].some(item => item.strict) ? 'strict' : 'neutral'}>
               {matches.sessions.length || matches.windows.length ? 'Active' : 'Inactive'}
             </Badge></div>
             <div className="actions">
@@ -49,7 +49,7 @@ export function Websites({ view, send, start }: { view: View; send: Send; start:
       </div>
     </Section>
     <Section title="Allowed domains">
-      <p className="muted">Allow exceptions override normal sessions and schedules. Strict commitments take precedence.</p>
+      <p className="muted">Allowed domains stay accessible during normal blocks. Strict timers and schedules take precedence.</p>
       <form className="stack" onSubmit={event => {
         event.preventDefault();
         void send({ type: 'exception', value: exception, remove: false }).then(() => setException('')).catch(() => {});
@@ -115,12 +115,15 @@ export function Schedules({ view, send }: { view: View; send: Send }) {
   const { config } = view.state;
   const [editing, setEditing] = useState<Schedule>();
   const [revision, setRevision] = useState(0);
+  const active = new Map(view.active.map(window => [window.id.split('@', 1)[0], window]));
+  const editingLocked = editing && active.get(editing.id)?.strict;
   function reset() { setEditing(undefined); setRevision(value => value + 1); }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     await send({ type: 'schedule', value: {
       id: editing?.id ?? crypto.randomUUID(), name: String(data.get('name')), enabled: data.has('enabled'),
+      strict: data.has('strict'),
       days: data.getAll('days').map(Number), start: String(data.get('start')), end: String(data.get('end')),
       targets: list(String(data.get('targets'))), groups: data.getAll('groups').map(String),
     } });
@@ -132,7 +135,8 @@ export function Schedules({ view, send }: { view: View; send: Send }) {
       <div className="week" aria-label="Weekly schedule">
         {weekOrder.map(day => <div key={day}><strong>{weekdays[day]}</strong>
           {config.schedules.filter(item => item.days.includes(day)).sort((a, b) => a.start.localeCompare(b.start))
-            .map(item => <button className={item.enabled ? 'week-slot' : 'week-slot paused'} key={item.id} onClick={() => setEditing(item)}>
+            .map(item => <button className={item.enabled ? 'week-slot' : 'week-slot paused'} key={item.id}
+              disabled={active.get(item.id)?.strict} onClick={() => setEditing(item)}>
               {item.name}<small>{item.start}–{item.end}{item.end < item.start ? ' +1 day' : ''}</small>
             </button>)}
         </div>)}
@@ -142,15 +146,19 @@ export function Schedules({ view, send }: { view: View; send: Send }) {
       <Section title="Schedules">
         <div className="stack">
           {!config.schedules.length && <p className="empty">Create a recurring schedule to block distractions automatically.</p>}
-          {config.schedules.map(item => <article className="item" key={item.id}>
-            <div className="split"><strong>{item.name}</strong><Badge>{view.active.some(window => window.id.startsWith(item.id + '@')) ? 'Active' : item.enabled ? 'Enabled' : 'Paused'}</Badge></div>
-            <p className="muted">{weekOrder.filter(day => item.days.includes(day)).map(day => weekdays[day]).join(', ')} · {item.start}–{item.end}</p>
-            <div className="actions">
-              <button onClick={() => setEditing(item)}>Edit</button>
-              <button onClick={() => void send({ type: 'schedule', value: { ...item, enabled: !item.enabled } }).catch(() => {})}>{item.enabled ? 'Pause' : 'Enable'}</button>
-              <button onClick={() => void send({ type: 'removeSchedule', id: item.id }).catch(() => {})}>Delete</button>
-            </div>
-          </article>)}
+          {config.schedules.map(item => {
+            const window = active.get(item.id);
+            return <article className="item" key={item.id}>
+              <div className="split"><strong>{item.name}</strong>
+                <Badge tone={item.strict ? 'strict' : 'neutral'}>{item.strict ? 'Strict · ' : ''}{window ? 'Active' : item.enabled ? 'Enabled' : 'Paused'}</Badge></div>
+              <p className="muted">{weekOrder.filter(day => item.days.includes(day)).map(day => weekdays[day]).join(', ')} · {item.start}–{item.end}</p>
+              {window?.strict ? <p className="muted">Locked until {dateTime(window.end)}.</p> : <div className="actions">
+                <button onClick={() => setEditing(item)}>Edit</button>
+                <button onClick={() => void send({ type: 'schedule', value: { ...item, enabled: !item.enabled } }).catch(() => {})}>{item.enabled ? 'Pause' : 'Enable'}</button>
+                <button onClick={() => void send({ type: 'removeSchedule', id: item.id }).catch(() => {})}>Delete</button>
+              </div>}
+            </article>;
+          })}
         </div>
       </Section>
       <Section title={editing ? 'Edit schedule' : 'Create schedule'}>
@@ -167,7 +175,10 @@ export function Schedules({ view, send }: { view: View; send: Send }) {
           {config.groups.length > 0 && <fieldset><legend>Website groups</legend>{config.groups.map(group =>
             <label key={group.id} className="check"><input name="groups" type="checkbox" value={group.id} defaultChecked={editing?.groups.includes(group.id)} />{group.name}</label>)}</fieldset>}
           <label className="check"><input type="checkbox" name="enabled" defaultChecked={editing?.enabled ?? true} /> Enable schedule</label>
-          <div className="actions"><button className="primary">Save schedule</button>{editing && <button type="button" onClick={reset}>Cancel</button>}</div>
+          <label className="check"><input type="checkbox" name="strict" aria-describedby="schedule-strict-details" defaultChecked={editing?.strict ?? false} /> Enable Strict Mode</label>
+          <p id="schedule-strict-details" className="muted">While this schedule runs, it overrides allowed domains and stays locked until the end time.</p>
+          {editingLocked && <p role="status" className="muted">This schedule is now active and locked until its current window ends.</p>}
+          <div className="actions"><button className="primary" disabled={editingLocked}>Save schedule</button>{editing && <button type="button" onClick={reset}>Cancel</button>}</div>
         </form>
       </Section>
     </div>

@@ -6,6 +6,7 @@ import { Dashboard } from '../../src/ui/Dashboard';
 import { Blocked } from '../../src/ui/Blocked';
 import { blockedTemplateIds, blockedTemplates } from '../../src/blocked-templates';
 import { Popup } from '../../src/ui/Popup';
+import { Schedules } from '../../src/ui/management';
 import { defaults, MINUTE, preferences } from '../../src/storage/schema';
 import { countdown, remaining, type Send } from '../../src/ui/client';
 import type { View } from '../../src/messaging/protocol';
@@ -26,6 +27,21 @@ it('renders the popup and opens the focus form', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Start focus session' }));
   expect(screen.getByRole('dialog')).toBeVisible();
   expect(screen.getByLabelText('Duration')).toHaveValue('30');
+});
+
+it('lets the user enable Strict Mode when creating a schedule', async () => {
+  const view = makeView();
+  const send = vi.fn<Send>().mockResolvedValue({ ok: true, view });
+  render(<Schedules view={view} send={send} />);
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Study' } });
+  fireEvent.click(screen.getByLabelText('Mon'));
+  fireEvent.change(screen.getByLabelText('Websites, one per line'), { target: { value: 'x.com' } });
+  fireEvent.click(screen.getByLabelText('Enable Strict Mode'));
+  fireEvent.click(screen.getByRole('button', { name: 'Save schedule' }));
+  await waitFor(() => expect(send).toHaveBeenCalledWith({
+    type: 'schedule',
+    value: expect.objectContaining({ name: 'Study', days: [1], strict: true, targets: ['x.com'] }),
+  }));
 });
 
 it('updates the displayed countdown from the deadline and hides Strict Mode edit/end controls', () => {

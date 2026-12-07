@@ -56,7 +56,7 @@ describe('websites and rule planning', () => {
   });
 
   it('matches root domains, subdomains and path boundaries', () => {
-    const [rule] = planRules([], [{ id: 'a', name: 'a', start: 0, end: 10, targets: ['example.com/shorts'] }], [], 'chrome-extension://example/blocked.html');
+    const [rule] = planRules([], [{ id: 'a', name: 'a', start: 0, end: 10, strict: false, targets: ['example.com/shorts'] }], [], 'chrome-extension://example/blocked.html');
     const pattern = new RegExp(rule.condition.regexFilter!);
     expect(pattern.exec('https://m.example.com:123/shorts/watch?private=1')?.slice(1)).toEqual(['https', 'm.example.com:123/shorts/watch']);
     expect(pattern.test('http://example.com/shorts')).toBe(true);
@@ -64,7 +64,7 @@ describe('websites and rule planning', () => {
       expect(pattern.test(site)).toBe(false);
       expect(matchesTarget('example.com/shorts', site)).toBe(false);
     }
-    const [domain] = planRules([], [{ id: 'b', name: 'b', start: 0, end: 10, targets: ['example.com'] }], [], '');
+    const [domain] = planRules([], [{ id: 'b', name: 'b', start: 0, end: 10, strict: false, targets: ['example.com'] }], [], '');
     expect(new RegExp(domain.condition.regexFilter!).test('https://example.com/')).toBe(true);
     expect(new RegExp(domain.condition.regexFilter!).test('https://m.example.com/path')).toBe(true);
   });
@@ -241,7 +241,8 @@ describe('local schedules', () => {
     const add = async (name: string, days: number[], start: string, end: string) =>
       get(controller, { type: 'schedule', value: { id: crypto.randomUUID(), enabled: true, name, days, start, end,
         targets: ['example.com'], groups: [] } });
-    await add('Weekday', [1, 2, 3, 4, 5], '09:00', '12:00');
+    const weekday = await add('Weekday', [1, 2, 3, 4, 5], '09:00', '12:00');
+    expect(weekday.view.active[0].strict).toBe(false);
     expect((await add('Monday', [1], '10:00', '11:00')).view.active).toHaveLength(2);
     await add('Weekend', [6], '23:00', '02:00');
     expect(f.rules()).toHaveLength(1);
@@ -251,12 +252,42 @@ describe('local schedules', () => {
     expect((await get(f.create())).view.active.map(item => item.name)).toEqual(['Weekend']);
   });
 
+  it('keeps a running strict schedule locked across restarts and gives it precedence over allows', async () => {
+    const f = fixture();
+    const controller = f.create();
+    const group = { id: crypto.randomUUID(), name: 'Social', description: '', targets: ['x.com'], minutes: 30 };
+    const strict = { id: crypto.randomUUID(), enabled: true, strict: true, name: 'Study',
+      days: [1], start: '10:00', end: '11:00', targets: [], groups: [group.id] };
+    await get(controller, { type: 'group', value: group });
+    await get(controller, { type: 'exception', value: 'x.com', remove: false });
+    await get(controller, { type: 'schedule', value: strict });
+    await get(controller, { type: 'start', draft: draft(['x.com'], 90) });
+    const restarted = f.create();
+    const { view } = await get(restarted);
+    expect(f.rules().map(rule => rule.priority)).toEqual([priority.exception, priority.strict]);
+    expect(blockingMatches(view.state.sessions, view.active, view.state.config.exceptions, 'https://x.com/home'))
+      .toMatchObject({ sessions: [], windows: [{ strict: true, name: 'Study' }] });
+
+    for (const request of [
+      { type: 'schedule', value: { ...strict, strict: false } },
+      { type: 'schedule', value: { ...strict, enabled: false } },
+      { type: 'removeSchedule', id: strict.id },
+      { type: 'group', value: { ...group, targets: ['other.example'] } },
+      { type: 'import', value: defaults().config },
+    ]) {
+      expect(await restarted.dispatch(request)).toMatchObject({ ok: false, error: expect.stringContaining('locked') });
+    }
+    f.advance(60);
+    expect((await get(restarted, { type: 'removeSchedule', id: strict.id })).view.active).toEqual([]);
+    expect(f.rules().map(rule => rule.priority)).toEqual([priority.normal, priority.exception]);
+  });
+
   it('adjusts schedule boundaries for local time-zone and daylight-saving changes', () => {
     const original = process.env.TZ;
     try {
       const { config } = defaults();
       config.schedules.push({
-        id: crypto.randomUUID(), name: 'Sunday', enabled: true, days: [0], start: '02:30', end: '06:00',
+        id: crypto.randomUUID(), name: 'Sunday', enabled: true, strict: false, days: [0], start: '02:30', end: '06:00',
         targets: ['example.com'], groups: [],
       });
       process.env.TZ = 'America/New_York';
@@ -277,7 +308,7 @@ describe('local schedules', () => {
   it('constructs schedule times using the host local calendar', () => {
     const { config } = defaults();
     config.schedules.push({
-      id: crypto.randomUUID(), name: 'Sunday', enabled: true, days: [0], start: '02:30', end: '06:00',
+      id: crypto.randomUUID(), name: 'Sunday', enabled: true, strict: false, days: [0], start: '02:30', end: '06:00',
       targets: ['example.com'], groups: [],
     });
     const date = new Date(2025, 2, 9, 5).getTime();

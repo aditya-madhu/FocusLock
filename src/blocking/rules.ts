@@ -17,10 +17,9 @@ function pattern(target: string): string {
 
 export function planRules(sessions: Session[], windows: Window[], exceptions: string[], blockedPage: string): Rule[] {
   const effective = new Map<string, number>();
-  for (const window of windows) for (const target of window.targets) effective.set(target, priority.normal);
-  for (const session of sessions) {
-    for (const target of session.targets) {
-      effective.set(target, Math.max(effective.get(target) ?? 0, session.strict ? priority.strict : priority.normal));
+  for (const block of [...windows, ...sessions]) {
+    for (const target of block.targets) {
+      effective.set(target, Math.max(effective.get(target) ?? 0, block.strict ? priority.strict : priority.normal));
     }
   }
   const entries = [...effective, ...exceptions.map(target => [target, priority.exception] as const)]
@@ -40,7 +39,7 @@ export function blockingMatches(sessions: Session[], windows: Window[], exceptio
   const allowed = exceptions.some(target => matchesTarget(target, url));
   return {
     sessions: allowed ? matching.filter(session => session.strict) : matching,
-    windows: allowed ? [] : windows.filter(window => window.targets.some(target => matchesTarget(target, url))),
+    windows: windows.filter(window => (!allowed || window.strict) && window.targets.some(target => matchesTarget(target, url))),
   };
 }
 

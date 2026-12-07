@@ -12,7 +12,7 @@ FocusLock supports up to 50 simultaneous manual sessions, 200 saved sites, 30 gr
 
 | Priority | Action |
 | --- | --- |
-| 30 | Strict session redirect |
+| 30 | Strict session or schedule redirect |
 | 20 | Allow a matching exception |
 | 10 | Normal session or schedule redirect |
 
@@ -32,4 +32,4 @@ Strict Mode protects against ending, shortening, editing, replacing, or bypassin
 
 ## Schedules and local calendar
 
-Recurring windows are computed from local date components on every reconciliation. Overlapping windows contribute a union of targets. Windows that cross midnight belong to the start weekday. Local time-zone and DST changes take effect when the worker next reconciles using the current zone. JavaScript’s local-time disambiguation selects the earlier instant for a repeated time and shifts nonexistent times forward by the size of the gap. If that produces an empty or reversed interval, FocusLock skips that occurrence. The next active boundary is checked after worker startup, alarms and UI activity. During sleep, expired windows are skipped and currently active windows are applied when Edge resumes. Schedule configuration remains editable and recurring schedules use normal precedence.
+Recurring windows are computed from local date components on every reconciliation. Overlapping windows contribute a union of targets. Windows that cross midnight belong to the start weekday. Local time-zone and DST changes take effect when the worker next reconciles using the current zone. JavaScript’s local-time disambiguation selects the earlier instant for a repeated time and shifts nonexistent times forward by the size of the gap. If that produces an empty or reversed interval, FocusLock skips that occurrence. The next active boundary is checked after worker startup, alarms and UI activity. During sleep, expired windows are skipped and currently active windows are applied when Edge resumes. Schedule options include normal and strict precedence. During an active strict occurrence, the controller rejects changes to its configuration or effective targets, including changes through website groups or backup imports. Strict schedules keep local wall-clock boundaries.

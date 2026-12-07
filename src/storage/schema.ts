@@ -23,7 +23,7 @@ export const group = z.object({
 }).strict();
 const timeOfDay = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 export const schedule = z.object({
-  id, name: z.string().trim().min(1).max(60), enabled: z.boolean(),
+  id, name: z.string().trim().min(1).max(60), enabled: z.boolean(), strict: z.boolean().default(false),
   days: z.array(z.number().int().min(0).max(6)).min(1).max(7).transform(days => [...new Set(days)]),
   start: timeOfDay, end: timeOfDay, targets: z.array(target).max(40).transform(values => [...new Set(values)]),
   groups: z.array(id).max(20).transform(values => [...new Set(values)]),

@@ -126,7 +126,7 @@ function Overview({ view, elapsed, send, start }: { view: View; elapsed: number;
     <div className="hero">
       <div className="split"><div><p>{targets.size ? 'Blocking active' : 'Focus workspace'}</p>
         <h2>{targets.size ? 'Your focus time is protected.' : 'Make room for focused work.'}</h2></div>
-        {view.state.sessions.some(item => item.strict) && <Badge tone="strict">Strict Mode active</Badge>}</div>
+        {[...view.state.sessions, ...view.active].some(item => item.strict) && <Badge tone="strict">Strict Mode active</Badge>}</div>
       <div className="actions">
         <button className="primary" onClick={() => start({ kind: 'focus', minutes: prefs.minutes, targets: [] }, 'Start focus session', true)}>Start focus session</button>
         <button onClick={() => start({ kind: 'block', minutes: prefs.minutes, targets: [] }, 'Block a website', true)}>Block a website</button>

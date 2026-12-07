@@ -73,7 +73,7 @@ flowchart LR
     C --> D["Commitment expires"]
 ```
 
-Strict Mode takes precedence over allowed domains. In normal sessions and schedules, an exception such as `learn.example.com` can allow that subdomain while `example.com` is blocked. [Matching rules and threat model](ARCHITECTURE.md)
+Select **Enable Strict Mode** when creating or editing a schedule to apply Strict Mode during each occurrence. While it runs, FocusLock locks the schedule and its effective targets until the window ends. Schedules follow your local time. Allowed domains take effect during normal blocks. Strict timers and schedules take precedence. [Matching rules and threat model](ARCHITECTURE.md)
 
 ## Install on Windows
 

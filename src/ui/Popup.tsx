@@ -9,6 +9,7 @@ export function Popup({ view, elapsed, send, error }: { view: View; elapsed: num
   const [localError, setLocalError] = useState('');
   const preferences = view.state.config.preferences;
   const sessions = view.state.sessions.filter(item => item.targets.length > 0);
+  const strictActive = [...sessions, ...view.active].some(item => item.strict);
   const targetCount = new Set([...sessions.flatMap(item => item.targets), ...view.active.flatMap(item => item.targets)]).size;
   const next = Math.min(...view.state.sessions.map(item => remaining(item, view, elapsed)),
     ...view.active.map(item => item.end - view.wall - elapsed));
@@ -25,8 +26,8 @@ export function Popup({ view, elapsed, send, error }: { view: View; elapsed: num
   }
 
   return <main className="popup stack">
-    <div className="split"><Brand /><Badge tone={sessions.some(item => item.strict) ? 'strict' : 'neutral'}>
-      {sessions.some(item => item.strict) ? 'Strict active' : preferences.strict ? 'Strict default' : 'Normal mode'}
+    <div className="split"><Brand /><Badge tone={strictActive ? 'strict' : 'neutral'}>
+      {strictActive ? 'Strict active' : preferences.strict ? 'Strict default' : 'Normal mode'}
     </Badge></div>
     <Notice>{error || view.error || localError}</Notice>
     <section className="hero">

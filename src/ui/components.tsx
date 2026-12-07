@@ -167,7 +167,7 @@ export function SessionList({ view, elapsed, send }: { view: View; elapsed: numb
         </div>}
     </article>)}
     {view.active.map(window => <article key={window.id} className="item">
-      <div className="split"><strong>{window.name}</strong><Badge>Schedule</Badge></div>
+      <div className="split"><strong>{window.name}</strong><Badge tone={window.strict ? 'strict' : 'neutral'}>{window.strict ? 'Strict schedule' : 'Schedule'}</Badge></div>
       <p>{window.targets.join(', ')}</p><time className="timer">{countdown(window.end - view.wall - elapsed)}</time>
     </article>)}
     {edit && <EditSession session={edit} send={send} close={() => setEdit(undefined)} />}

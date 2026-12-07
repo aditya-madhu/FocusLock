@@ -5,6 +5,7 @@ export interface Window {
   name: string;
   start: number;
   end: number;
+  strict: boolean;
   targets: string[];
 }
 
@@ -23,7 +24,7 @@ function occurrence(schedule: Schedule, day: Date, offset: number, config: Confi
     ...schedule.targets,
     ...config.groups.filter(group => schedule.groups.includes(group.id)).flatMap(group => group.targets),
   ])];
-  if (targets.length) return { id: schedule.id + '@' + start, name: schedule.name, start, end, targets };
+  if (targets.length) return { id: schedule.id + '@' + start, name: schedule.name, start, end, strict: schedule.strict, targets };
 }
 
 export function windowsAt(config: Config, now: number) {

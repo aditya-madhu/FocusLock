@@ -1,9 +1,9 @@
 import { planRules, syncRules, type NetworkRules } from '../blocking/rules';
 import { parseRequest, type Command, type Quote, type Response, type View } from '../messaging/protocol';
 import type { Repository } from '../storage/repository';
-import { configuration, LIMIT, stateSchema, type Observation, type State } from '../storage/schema';
+import { configuration, LIMIT, stateSchema, type Config, type Observation, type State } from '../storage/schema';
 import { Clock } from './clock';
-import { windowsAt } from './scheduler';
+import { windowsAt, type Window } from './scheduler';
 import { createSession, editSession, editableSession, expire, finish } from './sessions';
 import { statistics } from './statistics';
 
@@ -20,6 +20,21 @@ interface Environment {
 }
 
 const describe = (error: unknown) => error instanceof Error ? error.message : String(error);
+
+function protectStrictSchedules(previous: Config, next: Config, active: Window[], updated: Window[]) {
+  for (const window of active) {
+    if (!window.strict) continue;
+    const [id] = window.id.split('@', 1);
+    const before = previous.schedules.find(schedule => schedule.id === id);
+    const after = next.schedules.find(schedule => schedule.id === id);
+    const occurrence = updated.find(item => item.id === window.id);
+    if (JSON.stringify(before) !== JSON.stringify(after) || !occurrence ||
+        window.targets.length !== occurrence.targets.length ||
+        window.targets.some(target => !occurrence.targets.includes(target))) {
+      throw new Error('This Strict Mode schedule is locked until its current window ends.');
+    }
+  }
+}
 
 export class Controller {
   private queue: Promise<unknown> = Promise.resolve();
@@ -55,6 +70,8 @@ export class Controller {
     let error: string | undefined;
     let quote: Quote | undefined;
     let proposed = structuredClone(state);
+    const previousWindows = windowsAt(state.config, wall);
+    let windows = previousWindows;
     if (!['get', 'repair'].includes(command.type)) {
       try {
         if (holdRules) throw new Error('Settings and sessions are read-only while damaged storage is being recovered.');
@@ -65,6 +82,9 @@ export class Controller {
           throw new Error('Grant FocusLock access to all sites in Edge before starting a block.');
         }
         proposed = stateSchema.parse(proposed);
+        const updatedWindows = windowsAt(proposed.config, wall);
+        protectStrictSchedules(state.config, proposed.config, previousWindows.active, updatedWindows.active);
+        windows = updatedWindows;
       } catch (failure) {
         quote = undefined;
         proposed = state;
@@ -76,7 +96,7 @@ export class Controller {
       proposed.recovery.message = 'Recovery hold ended. Readable commitments and the current configuration determine blocking.';
     }
     proposed.clock = time;
-    const { active, upcoming } = windowsAt(proposed.config, wall);
+    const { active, upcoming } = windows;
     const oldWindows = new Set(state.activeWindowIds ?? []);
     // Persist intent before updating DNR. A worker restart always reconciles from the durable intent.
     await env.store.save(proposed);
