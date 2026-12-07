@@ -123,6 +123,20 @@ try {
   await navigate(options, base + '/dashboard.html', base + '/dashboard.html');
   const send = (sessionId, input) => js(sessionId, 'chrome.runtime.sendMessage(' + JSON.stringify(input) + ')');
   const initial = await send(options, { type: 'get' });
+
+  const beforeImport = initial.view.state.config;
+  const importBackup = async config => {
+    const bytes = JSON.stringify({ version: 1, config });
+    await js(options, '(() => { const transfer = new DataTransfer(); transfer.items.add(new File([' + JSON.stringify(bytes) + '], "backup.json", {type:"application/json"})); const field = document.querySelector("input[type=file]"); field.files = transfer.files; field.dispatchEvent(new Event("change", {bubbles:true})); })()');
+  };
+  await retry(async () => assert.ok(await js(options, '[...document.querySelectorAll("nav button")].some(b=>b.textContent.endsWith("Settings"))')));
+  await js(options, '[...document.querySelectorAll("nav button")].find(b=>b.textContent.endsWith("Settings")).click()');
+  await importBackup({ ...beforeImport, websites: ['study.example'] });
+  await retry(async () => assert.deepEqual((await send(options, {type:'get'})).view.state.config.websites, ['study.example']));
+  await importBackup({ ...beforeImport, websites: Array(10_000).fill('oversize.example') });
+  await retry(async () => assert.ok(await js(options, 'document.body.innerText.includes("backup contains invalid")')));
+  assert.deepEqual((await send(options, {type:'get'})).view.state.config.websites, ['study.example']);
+
   const changed = await send(options, { type: 'preferences', value: { ...initial.view.state.config.preferences, theme: 'dark' } });
   assert.equal(changed.ok, true);
   await retry(async () => assert.equal(await js(options, 'document.documentElement.dataset.theme'), 'dark'), 16_000);
