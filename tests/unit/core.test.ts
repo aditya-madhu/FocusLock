@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { normalizeTarget, matchesTarget } from '../../src/blocking/targets';
 import { blockingMatches, planRules, priority } from '../../src/blocking/rules';
 import { Controller } from '../../src/background/controller';
+import { redirectOpenTabs } from '../../src/background/open-tabs';
 import { Clock } from '../../src/background/clock';
 import { windowsAt } from '../../src/background/scheduler';
 import { statistics } from '../../src/background/statistics';
@@ -22,13 +23,14 @@ function fixture() {
   const update = vi.fn(async (change: { removeRuleIds: number[]; addRules: typeof rules }) => {
     rules = [...rules.filter(rule => !change.removeRuleIds.includes(rule.id)), ...change.addRules];
   });
+  const enforceOpenTabs = vi.fn<(view: Pick<View, 'state' | 'active'>) => Promise<void>>(async () => {});
   const create = () => new Controller({
     store: repository, rules: { getDynamicRules: async () => structuredClone(rules), updateDynamicRules: update },
     wall: () => wall, mono: () => mono, blockedPage: 'chrome-extension://abcdefghijklmnop/blocked.html',
-    notify: async () => {}, wakeAfter: async () => {}, checkHostAccess: async () => true,
+    notify: async () => {}, wakeAfter: async () => {}, checkHostAccess: async () => true, enforceOpenTabs,
   });
   return {
-    db, create, save, update, rules: () => rules, clearRules: () => { rules = []; },
+    db, create, save, update, enforceOpenTabs, rules: () => rules, clearRules: () => { rules = []; },
     advance(minutes: number) { wall += minutes * MINUTE; mono += minutes * MINUTE; },
   };
 }
@@ -79,6 +81,42 @@ describe('websites and rule planning', () => {
     expect(match('https://learn.example.com/')).toHaveLength(0);
     expect(match('https://learn.example.com/shorts')).toMatchObject([{ strict: true }]);
     expect(match('https://other.example.com/shorts')).toHaveLength(2);
+  });
+
+  it('redirects open x.com tabs on activation, respecting allows, new navigations and private URL parts', async () => {
+    const f = fixture();
+    const controller = f.create();
+    const blockedPage = 'chrome-extension://example/blocked.html';
+    const candidates = [
+      { id: 1, url: 'https://x.com/home?private=yes#fragment' },
+      { id: 2, url: 'https://www.x.com/explore' },
+      { id: 3, url: 'https://allowed.x.com/explore' },
+      { id: 4, url: 'https://x.com/home', pendingUrl: 'https://example.org/' },
+      { id: 5, url: 'https://notx.com/home' },
+    ] as chrome.tabs.Tab[];
+    const query = vi.fn(async () => candidates);
+    const read = vi.fn(async (id: number) => candidates.find(tab => tab.id === id)!);
+    const update = vi.fn(async () => undefined);
+    f.enforceOpenTabs.mockImplementation(({ state, active }) =>
+      redirectOpenTabs({ query, get: read, update }, state, active, blockedPage));
+
+    await get(controller, { type: 'website', value: 'x.com' });
+    await get(controller, { type: 'exception', value: 'allowed.x.com', remove: false });
+    const { quote } = await get(controller, { type: 'quote', draft: draft(['x.com']) });
+    expect(query).not.toHaveBeenCalled();
+
+    await get(controller, { type: 'start', draft: draft(['x.com']) });
+    expect(query).toHaveBeenCalledExactlyOnceWith({ url: ['*://*.x.com/*'] });
+    expect(update.mock.calls).toEqual([
+      [1, { url: blockedPage + '#https://x.com/home' }],
+      [2, { url: blockedPage + '#https://www.x.com/explore' }],
+    ]);
+
+    await get(controller);
+    expect(query).toHaveBeenCalledTimes(1);
+    await get(controller, { type: 'commit', token: quote!.token, confirmed: true });
+    expect(update).toHaveBeenCalledWith(3, { url: blockedPage + '#https://allowed.x.com/explore' });
+    expect(update).toHaveBeenCalledTimes(5);
   });
 });
 

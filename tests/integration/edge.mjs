@@ -67,6 +67,7 @@ async function launch() {
     '--user-data-dir=' + profile, '--remote-debugging-port=0', '--enable-unsafe-extension-debugging',
     '--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
     '--disable-features=msEdgeShoppingAssistant,msEdgeSidebar',
+    '--no-proxy-server', '--host-resolver-rules=MAP x.test 127.0.0.1, MAP www.x.test 127.0.0.1',
     '--load-extension=' + extension, 'about:blank',
   ], { stdio: 'ignore', windowsHide: true });
   let launchError;
@@ -140,6 +141,26 @@ try {
   const changed = await send(options, { type: 'preferences', value: { ...initial.view.state.config.preferences, theme: 'dark' } });
   assert.equal(changed.ok, true);
   await retry(async () => assert.equal(await js(options, 'document.documentElement.dataset.theme'), 'dark'), 16_000);
+  // Map a short domain and its subdomain to the local fixture.
+  const x = origin.replace('127.0.0.1', 'x.test');
+  const wwwX = origin.replace('127.0.0.1', 'www.x.test');
+  const xTab = await page();
+  const xSubdomain = await page();
+  await navigate(xTab, x + '/home?private=yes#fragment', x + '/home');
+  await navigate(xSubdomain, wwwX + '/explore', wwwX + '/explore');
+  const xBlock = await send(options, { type: 'start', draft: { kind: 'block', minutes: 15, targets: ['x.test'] } });
+  assert.equal(xBlock.ok, true, xBlock.error);
+  assert.equal(xBlock.view.error, undefined);
+  // The block must replace already-open pages, before any reload or new navigation.
+  await retry(async () => {
+    assert.equal(await js(xTab, 'location.href'), base + '/blocked.html#' + x + '/home');
+    assert.equal(await js(xSubdomain, 'location.href'), base + '/blocked.html#' + wwwX + '/explore');
+  });
+  await navigate(await page(), x + '/new', base + '/blocked.html#' + x + '/new');
+  const xSession = xBlock.view.state.sessions.find(session => session.targets.includes('x.test'));
+  assert.equal((await send(options, { type: 'end', id: xSession.id })).ok, true);
+  await navigate(xTab, x + '/home', x + '/home');
+
   const web = await page();
   await navigate(web, origin + '/shorts', origin + '/shorts');
 
@@ -183,7 +204,7 @@ try {
   const localPage = await page();
   await navigate(localPage, local + '/', base + '/blocked.html#' + local + '/');
   await navigate(localPage, childHost + '/', base + '/blocked.html#' + childHost + '/');
-  console.log('Edge verified domain and subdomain blocking, path boundaries, query removal, exceptions, Strict Mode, theme and template persistence, and full browser restart.');
+  console.log('Edge verified immediate blocking in open tabs, domain and subdomain navigation blocking, path boundaries, query removal, exceptions, Strict Mode, theme and template persistence, and full browser restart.');
 } finally {
   await closeBrowser();
   await new Promise(ready => server.close(ready));
