@@ -1,54 +1,97 @@
-# FocusLock
+<p align="center">
+  <img src="public/icons/128.png" width="88" height="88" alt="FocusLock icon">
+</p>
 
-FocusLock is a local-first Microsoft Edge extension for blocking distracting websites with timers, recurring schedules and optional Strict Mode commitments. It uses Manifest V3, React, TypeScript, Vite and Edge’s Chromium-compatible extension APIs. There is no account or backend.
+<h1 align="center">FocusLock</h1>
 
-## Install on Windows 10 or 11
+<p align="center"><strong>Block distracting websites in Microsoft Edge for as long as you choose.</strong></p>
+<p align="center">Start a quick timer, create a weekly schedule, or commit to a deadline with Strict Mode.</p>
 
-1. Install Node.js 22.13 or later with npm. Open PowerShell in the extracted source project.
-2. Run `npm install` and then `npm run build`. For a locked install with the included lockfile, use `npm ci`.
-3. In Microsoft Edge, open `edge://extensions`. Turn on **Developer mode** and select **Load unpacked**.
-4. Select the generated `dist` directory, the one containing `manifest.json`. If using the ready-built ZIP, extract it and select the directory containing its manifest.
-5. Open the Extensions menu and choose **Show in toolbar** for FocusLock. Keep FocusLock’s site access set to all sites.
-6. In the dashboard, open **Websites**, save a website and choose **Set timer**. For a short test choose **Custom duration** and set it to one minute. Navigate to the site in a new tab. If it was already open, reload it. The timer should appear on the FocusLock blocked page.
-7. End the normal session. Start a one- or two-minute Strict Mode session, review its deadline, check the acknowledgment and commit. The active session should have no edit or end controls. For a restart test, fully exit Edge and reopen the same profile before the deadline. Verify the website is still blocked and becomes available after expiration.
+<p align="center">
+  <a href="downloads/FocusLock-edge.zip?raw=true"><strong>Download for Microsoft Edge</strong></a>
+  · <a href="#install-on-windows">Installation</a>
+  · <a href="#build-from-source">Build from source</a>
+</p>
 
-For the full browser checks, see [QA.md](QA.md). Microsoft documents [sideloading in Edge](https://learn.microsoft.com/en-us/microsoft-edge/extensions/getting-started/extension-sideloading).
+> Requires Microsoft Edge on Windows 10 or 11. FocusLock runs locally without an account or backend.
 
-## Use FocusLock
+## Pick how you want to focus
 
-- Save domains or paths under **Websites**. Start each timer independently, or create a group to block several destinations together. Saving a website or group does not start a timer.
-- **Quick block current website** takes the host from the current Edge tab. It blocks future navigations after activation. Reload an already-open page to apply its block.
-- A domain covers its root and subdomains. A path such as `youtube.com/shorts` covers that path and its descendants, including on subdomains. `youtube.com/shortstory` remains available unless another rule matches it.
-- Allowed domains and their subdomains override normal and scheduled rules. Strict commitments take priority over exceptions. For example, allowing `learn.example.com` works inside a normal block on `example.com`. A strict block on `example.com` still covers `learn.example.com`.
-- On **Schedules**, choose weekdays, local start and end times, and websites or groups. An end earlier than the start means the following day. Multiple active windows have cumulative coverage. A group edit applies to schedule windows, while already-started manual sessions retain their original snapshots.
-- A focus session is a timed block tracked in focus statistics. Pomodoro defaults to 25 minutes of focus and 5 minutes of break, with a 15-minute break after every fourth completed focus period. A break starts automatically when a focus period finishes. The next focus period starts when you choose. Other sessions and schedules can still block sites during a break.
-- **Settings** includes theme, timer defaults, notifications and JSON export. Export includes readable history and active commitments for diagnostics. Import replaces configuration only and leaves active sessions and history intact. Treat exports as private because they contain your targets and session history.
+| Quick block | Recurring schedules | Pomodoro |
+| :--- | :--- | :--- |
+| Block the current tab’s domain from the toolbar, or save a single path such as `youtube.com/shorts`. Each timer has its own deadline. | Group websites and block them on selected weekdays. Schedules use local time and support overnight windows. | Start a focus session and take an automatic break when it ends. Defaults are 25 minutes of focus, a 5-minute break, and a 15-minute break after every fourth focus period. |
 
-## Develop, test and package
+Use **Focus Sessions** to see what’s active and **Statistics** to review your focus time and streaks. **Settings** includes light and dark themes, optional notifications, and JSON export. Exports include site targets and session history. Import restores configuration while preserving local history and active commitments.
 
-| Command | Result |
+### Strict Mode
+
+> [!IMPORTANT]
+> Review the websites, duration, and exact expiration before you commit. An active Strict Mode session cannot be edited, shortened, or cancelled through FocusLock. Edge and Windows administration controls remain available.
+
+Strict Mode takes precedence over allowed domains. In normal sessions and schedules, an exception such as `learn.example.com` can allow that subdomain while `example.com` is blocked. [Matching rules and threat model](ARCHITECTURE.md)
+
+## Install on Windows
+
+1. Download and extract [FocusLock-edge.zip](downloads/FocusLock-edge.zip?raw=true).
+2. Open `edge://extensions`, turn on **Developer mode**, and select **Load unpacked**.
+3. Select the extracted directory containing `manifest.json`. In the **Extensions** menu, choose **Show in toolbar** and keep FocusLock’s site access set to all sites.
+4. Open the dashboard, go to **Websites**, add a site, and select **Set timer**. Pick **Custom duration** and enter one minute. Navigate to the site or reload an existing tab to see the blocked page.
+
+<details>
+<summary>Try Strict Mode and check restart persistence</summary>
+
+End the normal test session. Start a one- or two-minute Strict Mode session and review the confirmation. The active session displays its countdown and hides the editing and cancellation controls. Fully exit and reopen Edge in the same profile before the deadline to verify the block persists. After expiration, navigate to the site again.
+
+</details>
+
+[Microsoft’s guide to loading unpacked Edge extensions](https://learn.microsoft.com/en-us/microsoft-edge/extensions/getting-started/extension-sideloading)
+
+## Build from source
+
+Open PowerShell in the repository with Node.js 22.13 or later and npm installed.
+
+```powershell
+npm ci
+npm test
+npm run build
+```
+
+Load the generated `dist` folder in Edge. The extension uses Manifest V3, React, TypeScript, and Vite.
+
+| Command | Use |
 | --- | --- |
-| `npm install` | Install project dependencies |
-| `npm run dev` | Watch files and rebuild into `dist`. Reload the unpacked extension in Edge after rebuilds |
+| `npm install` | Install dependencies when updating the project |
+| `npm run dev` | Watch and rebuild into `dist`. Reload the unpacked extension after changes |
 | `npm run typecheck` | Check TypeScript without emitting files |
-| `npm test` | Run Vitest and React Testing Library checks |
-| `npm run test:watch` | Run tests in watch mode |
-| `npm run build` | Type-check and build the production extension |
-| `npm run test:edge` | Run the Windows Edge browser smoke test in a temporary profile |
+| `npm test` / `npm run test:watch` | Run Vitest and React Testing Library once or in watch mode |
+| `npm run test:edge` | Run the browser smoke test in a temporary Edge profile |
 
-To package for Edge Add-ons, build, then run `Compress-Archive -Path dist\* -DestinationPath FocusLock-edge.zip` in PowerShell. The ZIP root must contain `manifest.json`. Exclude source, test fixtures and dependencies. Upload the ZIP to a new extension in Microsoft Partner Center, enter listing and privacy details, and submit for certification. Increment the manifest version for later submissions. No store submission is included in this project. [Microsoft publishing guide](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension)
+<details>
+<summary>Package for Microsoft Edge Add-ons</summary>
 
-## Troubleshooting and emergency recovery
+After building, run `Compress-Archive -Path dist\* -DestinationPath FocusLock-edge.zip`. Check that `manifest.json` is at the ZIP root. In Microsoft Partner Center, upload the ZIP, complete the listing and privacy details, and submit for certification. Increment the manifest version for later submissions. [Microsoft’s publishing guide](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension)
 
-| Symptom | Actions |
+</details>
+
+## Troubleshooting and recovery
+
+| What you see | What to check |
 | --- | --- |
-| A site still opens | Start an active session and navigate again. Check the path, overlapping exceptions, Edge site access, and any other network-filtering extension. Private windows and other Edge profiles have independent extension availability. |
-| The dashboard reports an Edge rule update error | Keep the session visible, restore all-sites access if needed, then choose **Settings → Reconcile blocking rules**. The watchdog also retries. Check the FocusLock service-worker errors in `edge://extensions` if the error persists. |
-| A block still applies just after expiry | Open the popup or dashboard to trigger reconciliation, or wait for Edge’s next alarm and navigate again. If the warning mentions a clock change, correct Windows time and leave Edge available so the worker can advance the countdown. |
-| The popup cannot reach the worker | Reload the same unpacked extension in `edge://extensions`. Rebuild if Edge reports missing files. Retain the same profile and unpacked path to keep the extension identity. |
-| The dashboard reports storage damage | Export readable data if available. Reload the same extension. FocusLock validates both stored copies, reconstructs from a valid copy when available, salvages individually readable strict commitments and retains a bounded diagnostic copy of damaged data. |
-| Both state copies are unreadable | Existing dynamic rules are held for up to seven days of observed elapsed time when possible. Salvaged commitments remain enforceable. The dashboard becomes read-only during the hold. Keep Edge available to advance recovery. If you urgently need access or the worker cannot recover, use Edge’s extension management controls to disable it, preserve whatever data you can, then reload or reinstall the current build from a trusted source. Removal may erase the profile’s extension storage. Import a saved configuration only after confirming that recovery is complete. |
+| The site still opens | Check that a timer is active, then reload. Verify the path, allow exceptions, all-sites access in Edge, and other filtering extensions. Profiles and private windows have separate extension settings. |
+| Edge reports a rule update error | Choose **Settings → Reconcile blocking rules**. FocusLock retries in the background. Persistent errors appear under the extension’s service worker in `edge://extensions`. |
+| A block is still active just after expiry | Open the popup to trigger reconciliation. If FocusLock reports a clock change, correct Windows time and let Edge run so the countdown can advance. |
+| The popup can’t reach the worker | Reload the extension from the same unpacked path and profile. Rebuild if Edge reports missing files. |
+| FocusLock reports storage damage | Export readable data if possible and reload the same extension. FocusLock reconstructs state from a valid copy and salvages readable strict commitments. |
 
-Disabling or removing an extension for emergency recovery is an Edge administration action. FocusLock has no in-app exception or cancellation path for an active strict commitment. Developer-assisted recovery should copy the stored values `focuslock`, `focuslockMirror` and `focuslockQuarantine` before making any changes. A newer storage version requires a matching or newer FocusLock build.
+<details>
+<summary>Emergency recovery when both state copies are unreadable</summary>
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the threat model and implementation details, and [FILES.md](FILES.md) for the source inventory.
+Existing dynamic rules may be held for up to seven days of observed elapsed time. The dashboard is read-only during that hold. Keep Edge running so the hold can advance. If access is urgent or the worker cannot recover, preserve any readable data first, then use Edge’s extension management controls to disable or reinstall FocusLock. Removing it may erase local storage.
+
+For developer-assisted recovery, copy the `focuslock`, `focuslockMirror`, and `focuslockQuarantine` storage entries before making changes. Newer storage versions require a matching or newer FocusLock build. Import a saved configuration after recovery is complete.
+
+</details>
+
+---
+
+[Architecture and security](ARCHITECTURE.md) · [Browser tests and manual checks](QA.md) · [Source file guide](FILES.md)
