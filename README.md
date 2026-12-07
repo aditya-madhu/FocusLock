@@ -9,11 +9,39 @@
 
 <p align="center">
   <a href="downloads/FocusLock-edge.zip?raw=true"><strong>Download for Microsoft Edge</strong></a>
+  · <a href="#see-focuslock-in-action">Screenshots</a>
   · <a href="#install-on-windows">Installation</a>
   · <a href="#build-from-source">Build from source</a>
 </p>
 
 > Requires Microsoft Edge on Windows 10 or 11. FocusLock runs locally without an account or backend.
+
+## See FocusLock in action
+
+![FocusLock dashboard in dark mode with focus time, a normal session, and an active Strict Mode commitment](docs/screenshots/dashboard.png)
+
+The dashboard brings active sessions, countdowns, and today’s focus time into one view.
+
+<table>
+  <tr>
+    <th>Toolbar popup</th>
+    <th>Blocked page</th>
+  </tr>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/popup.png" width="280" alt="Toolbar popup showing a countdown, Quick Block, and Start Focus Session"></td>
+    <td valign="top"><img src="docs/screenshots/blocked-page.png" width="485" alt="FocusLock blocked page showing a Strict Mode countdown and the time access returns"></td>
+  </tr>
+  <tr>
+    <td>Start a timer or block the current tab.</td>
+    <td>See when the website will be available again.</td>
+  </tr>
+</table>
+
+## A week in focus
+
+![FocusLock’s seven-day bar chart with sample daily totals of 45, 70, 35, 80, 50, 65, and 55 minutes](docs/screenshots/focus-statistics.png)
+
+*Example data from a seven-day demo. FocusLock totals completed focus time from session records stored in your Edge profile.*
 
 ## Pick how you want to focus
 
@@ -27,6 +55,13 @@ Use **Focus Sessions** to see what’s active and **Statistics** to review your 
 
 > [!IMPORTANT]
 > Review the websites, duration, and exact expiration before you commit. An active Strict Mode session cannot be edited, shortened, or cancelled through FocusLock. Edge and Windows administration controls remain available.
+
+```mermaid
+flowchart LR
+    A["Choose sites and a deadline"] --> B["Review and confirm"]
+    B --> C["Sites stay blocked until the deadline"]
+    C --> D["Commitment expires"]
+```
 
 Strict Mode takes precedence over allowed domains. In normal sessions and schedules, an exception such as `learn.example.com` can allow that subdomain while `example.com` is blocked. [Matching rules and threat model](ARCHITECTURE.md)
 
