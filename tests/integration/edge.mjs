@@ -125,6 +125,16 @@ try {
   const send = (sessionId, input) => js(sessionId, 'chrome.runtime.sendMessage(' + JSON.stringify(input) + ')');
   const initial = await send(options, { type: 'get' });
 
+  const popup = await page();
+  const popupSize = { width: 150, height: 600, deviceScaleFactor: 1, mobile: false };
+  await cdp('Emulation.setDeviceMetricsOverride', popupSize, popup);
+  await navigate(popup, base + '/popup.html', base + '/popup.html');
+  await retry(async () => assert.equal(await js(popup, 'document.querySelector(".timer")?.textContent'), 'No active timer'));
+  // The document must request its full width even while the browser is using a narrow initial viewport.
+  assert.equal(await js(popup, 'document.documentElement.getBoundingClientRect().width'), 350);
+  await cdp('Emulation.setDeviceMetricsOverride', { ...popupSize, width: 350 }, popup);
+  await retry(async () => assert.equal(await js(popup, 'document.documentElement.scrollWidth'), 350));
+
   const beforeImport = initial.view.state.config;
   const importBackup = async config => {
     const bytes = JSON.stringify({ version: 1, config });

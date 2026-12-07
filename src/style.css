@@ -139,7 +139,9 @@ nav button span { font-size: 1.14rem; width: 1.15rem; color: var(--accent); }
 nav button[aria-current] { background: var(--accent-soft); color: var(--accent); }
 .workspace { width: 100%; max-width: 1200px; margin: 0 auto; padding: clamp(1rem, 3vw, 2.35rem); }
 .page-title { margin: 0 0 1.5rem; }
-.popup { width: 350px; max-width: 100vw; padding: 1rem; }
+/* Edge sizes the popup from the document's preferred width. */
+html[data-surface="popup"] { width: 350px; }
+.popup { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
 .popup .hero { padding: 1rem; }
 .popup .hero .timer { font-size: 1.65rem; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(73px, 1fr)); gap: .35rem; overflow: auto; }
