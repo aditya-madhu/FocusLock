@@ -111,6 +111,19 @@ Load the generated `dist` folder in Edge. The extension uses Manifest V3, React,
 | `npm test` / `npm run test:watch` | Run Vitest and React Testing Library once or in watch mode |
 | `npm run test:edge` | Run the browser smoke test in a temporary Edge profile |
 
+### Check the unpacked extension in Edge
+
+Run `npm run test:edge` after `npm run build`. The smoke test reads `dist/manifest.json` before opening a temporary Edge profile. Rebuild after changing the source so the test exercises your latest changes.
+
+The default executable is `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`. If Edge is installed elsewhere, set the path for this PowerShell session. For example, for a 64-bit installation under Program Files, run
+
+```powershell
+$env:FOCUSLOCK_EDGE = "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe"
+Test-Path $env:FOCUSLOCK_EDGE
+```
+
+Once the path check returns `True`, run `npm run test:edge` again.
+
 <details>
 <summary>Package for Microsoft Edge Add-ons</summary>
 
